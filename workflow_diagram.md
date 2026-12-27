@@ -14,7 +14,11 @@ flowchart TD
     H --> K[Prepare Telemetry Event]
     I --> K
     J --> K
-    K --> L[Send Data to Blynk]
-    L --> M[Update Dashboard]
-    M --> C
+    K --> L{Network Available?}
+    L -->|Yes| M[Send Current and Queued Data to Blynk]
+    L -->|No| N[Store Event in Offline Queue]
+    N --> O[Wait for Network Recovery]
+    O --> L
+    M --> P[Update Dashboard]
+    P --> C
 ```

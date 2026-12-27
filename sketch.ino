@@ -1,6 +1,6 @@
 #define BLYNK_TEMPLATE_ID "TMPL3qr2l-1BQ"
 #define BLYNK_TEMPLATE_NAME "EV BATTERY"
-#define BLYNK_AUTH_TOKEN "YOUR_BLYNK_AUTH_TOKEN"
+#define BLYNK_AUTH_TOKEN "YOUR_AUTH_TOKEN_HERE"
 #define BLYNK_PRINT Serial
 #include <Arduino.h>
 #include <WiFi.h>
@@ -385,6 +385,7 @@ for (int i = 0; i < PHYSICAL_SENSOR_COUNT; i++) {
       return ADC_FAILURE;
     }
   }
+ 
   // Out-of-range voltage
   for (int i = 0; i < CELL_COUNT; i++) {
     if (voltage[i] < MIN_CELL_VOLTAGE ||
@@ -919,8 +920,18 @@ void displayAnalytics() {
   Serial.print("CURRENT STATE: ");
   Serial.println(stateName(systemState));
 
-  Serial.print("RECOMMENDATION: ");
-  if (riskScore >= 60) {
+   Serial.print("RECOMMENDATION: ");
+
+  if (systemState == SHUTDOWN) {
+    Serial.println("SYSTEM SHUTDOWN - INSPECTION REQUIRED");
+  }
+  else if (systemState == FAILSAFE) {
+    Serial.println("FAILSAFE ACTIVE - CHECK FAULT");
+  }
+  else if (systemState == DEGRADED) {
+    Serial.println("DEGRADED - MONITOR SYSTEM");
+  }
+  else if (riskScore >= 60) {
     Serial.println("Inspect battery immediately");
   }
   else if (riskScore >= 30) {
@@ -929,7 +940,6 @@ void displayAnalytics() {
   else {
     Serial.println("Continue regular monitoring");
   }
-
   Serial.println("===================================");
 }
 

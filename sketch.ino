@@ -13,6 +13,8 @@
 // =====================================================
 
 #define CELL_COUNT 4
+#define PHYSICAL_SENSOR_COUNT 4
+
 #define RELAY_PIN 26
 #define LED_PIN 15
 #define QSIZE 10
@@ -29,7 +31,9 @@ unsigned long relayChangeStart = 0;
 #endif
 
 // Four existing Wokwi potentiometers
-const int cellPins[CELL_COUNT] = {34, 35, 32, 33};
+const int cellPins[PHYSICAL_SENSOR_COUNT] = {
+  34, 35, 32, 33
+};
 
 float voltage[CELL_COUNT] = {0};
 float previousVoltage[CELL_COUNT] = {0};
@@ -67,6 +71,7 @@ float previousImbalance = 0.0;
 bool hasPreviousImbalance = false;
 
 unsigned long lastSample = 0;
+unsigned long startupTime = 0;
 const unsigned long SAMPLE_INTERVAL = 1000;
 
 // =====================================================
@@ -122,9 +127,9 @@ const float MAX_VOLTAGE_JUMP = 0.30;
 const float ADC_NOISE_TOLERANCE = 0.02;
 
 // Sensor history for frozen and jump detection
-int previousADC[CELL_COUNT] = {0};
-int currentADC[CELL_COUNT] = {0};
-unsigned long lastSensorChange[CELL_COUNT] = {0};
+int previousADC[PHYSICAL_SENSOR_COUNT] = {0};
+int currentADC[PHYSICAL_SENSOR_COUNT] = {0};
+unsigned long lastSensorChange[PHYSICAL_SENSOR_COUNT] = {0};
 
 const unsigned long FROZEN_TIME = 10000;
 const int ADC_CHANGE_LIMIT = 5;
@@ -335,17 +340,32 @@ Serial.print("Analysis Execution Time: ");
 Serial.print(endTime - startTime);
 Serial.println(" microseconds");
 }
-
-
 void readBatterySensors() {
-  for (int i = 0; i < CELL_COUNT; i++) {
+
+  // Read the four actual Wokwi potentiometers
+  for (int i = 0; i < PHYSICAL_SENSOR_COUNT; i++) {
+
     int adc = analogRead(cellPins[i]);
+
+    currentADC[i] = adc;
+
+    if (abs(adc - previousADC[i]) > ADC_CHANGE_LIMIT) {
+      lastSensorChange[i] = millis();
+    }
 
     voltage[i] = 3.0 + (adc * 1.2 / 4095.0);
   }
 
+  // Generate software test values for additional cells
+  for (int i = PHYSICAL_SENSOR_COUNT; i < CELL_COUNT; i++) {
+
+    voltage[i] = 3.0 + (i * 0.01);
+  }
+
+  // Analyse all configured battery cells
   analyzeBattery();
 }
+
 
 // =====================================================
 // SENSOR FAULT DETECTION
@@ -355,18 +375,16 @@ FaultType detectSensorFault() {
   unsigned long now = millis();
 
   // Startup grace period
-  static unsigned long startupTime = millis();
+  
 // ADC failure detection
   if (simulateADCFault) {
     return ADC_FAILURE;
   }
-
-  for (int i = 0; i < CELL_COUNT; i++) {
+for (int i = 0; i < PHYSICAL_SENSOR_COUNT; i++) {
     if (currentADC[i] < 0 || currentADC[i] > 4095) {
       return ADC_FAILURE;
     }
   }
-
   // Out-of-range voltage
   for (int i = 0; i < CELL_COUNT; i++) {
     if (voltage[i] < MIN_CELL_VOLTAGE ||
@@ -497,6 +515,10 @@ SystemState calculateRequestedState(FaultType fault) {
   if (fault == OUT_OF_RANGE) {
     return SHUTDOWN;
   }
+  // Critical battery imbalance protection
+if (imbalance >= CRITICAL_IMBALANCE) {
+  return SHUTDOWN;
+}
   if (fault == SENSOR_FROZEN ||
     fault == VOLTAGE_JUMP ||
     fault == RELAY_MISMATCH ||
@@ -960,13 +982,18 @@ void setup() {
   digitalWrite(RELAY_PIN, HIGH);
   pinMode(LED_PIN, OUTPUT);
 digitalWrite(LED_PIN, LOW);
-  for (int i = 0; i < CELL_COUNT; i++) {
+ for (int i = 0; i < PHYSICAL_SENSOR_COUNT; i++) {
     pinMode(cellPins[i], INPUT);
     previousADC[i] = analogRead(cellPins[i]);
     previousVoltage[i] =
       3.0 + previousADC[i] * 1.2 / 4095.0;
     lastSensorChange[i] = millis();
   }
+  // Initialize additional software-simulated cells
+for (int i = PHYSICAL_SENSOR_COUNT; i < CELL_COUNT; i++) {
+  voltage[i] = 3.0 + (i * 0.01);
+  previousVoltage[i] = voltage[i];
+}
 
   lcd.init();
   lcd.backlight();
@@ -978,6 +1005,7 @@ strcpy(oldLine2, "SYSTEM READY");
   lcd.print("SYSTEM READY");
 
   systemStartTime = millis();
+  startupTime = millis();
 
   WiFi.mode(WIFI_STA);
   WiFi.begin(ssid, pass,6);
@@ -1007,32 +1035,23 @@ void loop() {
 
   if (now - lastSample >= SAMPLE_INTERVAL) {
     lastSample = now;
+// Update operating parameters
+stateOfCharge = 70.0;
+dischargeRate = 1.5;
 
-    // Read ADC values and detect sensor changes
-    for (int i = 0; i < CELL_COUNT; i++) {
-      int adc = analogRead(cellPins[i]);
-currentADC[i] = adc;
-      if (abs(adc - previousADC[i]) > ADC_CHANGE_LIMIT) {
-        lastSensorChange[i] = now;
-      }
-
-      voltage[i] = 3.0 + adc * 1.2 / 4095.0;
-    }
-
-    analyzeBattery();
-
-    // Update operating parameters for simulation
-    stateOfCharge = 70.0 ;
-    dischargeRate = 1.5;
-
+// Read physical and simulated cell values
+readBatterySensors();
     // Protection and state machine
 updateStateMachine();
-    // Save readings AFTER fault comparison
-    for (int i = 0; i < CELL_COUNT; i++) {
-      previousVoltage[i] = voltage[i];
-      previousADC[i] = currentADC[i];
+    // Save voltage history for all configured cells
+for (int i = 0; i < CELL_COUNT; i++) {
+  previousVoltage[i] = voltage[i];
+}
 
-    }
+// Save ADC history only for physical sensors
+for (int i = 0; i < PHYSICAL_SENSOR_COUNT; i++) {
+  previousADC[i] = currentADC[i];
+}
 Serial.print("TREND VALUE BEFORE RISK: ");
 Serial.println(imbalanceTrend, 4);
     calculateRisk();

@@ -5,7 +5,7 @@ An ESP32-based Electric Vehicle Battery Management System developed using Wokwi 
 
 ## Hardware and Software
 - ESP32 DevKit V4
-- Four battery cell voltage inputs
+- Four simulated battery cell voltage inputs using potentiometers
 - Potentiometers for voltage simulation
 - Relay
 - LED
@@ -34,6 +34,8 @@ The Blynk dashboard displays:
 
 ## Simulation
 Wokwi Project Link: https://wokwi.com/projects/484342863039937537
+
+The system is implemented and tested in a virtual environment using simulated battery voltage inputs.
 
 ## Security
 Authentication tokens and sensitive credentials are excluded from this repository.

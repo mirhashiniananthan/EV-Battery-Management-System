@@ -34,7 +34,7 @@ The EV Battery Management System is developed using ESP32, Wokwi simulation and 
 
 The battery analysis execution time during the recovery test was approximately 1.5 milliseconds.
 
-**5.Offline Telemetry and Network Recovery Test**
+**5. Offline Telemetry and Network Recovery Test**
 
 | Test Condition | Expected Result | Observed Result | Status |
 |---|---|---|---|

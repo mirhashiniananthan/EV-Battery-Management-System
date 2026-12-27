@@ -8,7 +8,8 @@ flowchart TD
     D --> E[Relay Control]
     D --> F[16x2 LCD Display]
     C --> G[Risk Analysis]
-    G --> H[Blynk IoT Cloud]
+    G --> K[Offline Telemetry Queue]
+    K --> H[Blynk IoT Cloud]
     D --> H
     B --> I[Wi-Fi Connection]
     I --> H

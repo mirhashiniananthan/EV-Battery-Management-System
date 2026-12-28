@@ -1,6 +1,6 @@
 #define BLYNK_TEMPLATE_ID "TMPL3qr2l-1BQ"
 #define BLYNK_TEMPLATE_NAME "EV BATTERY"
-#define BLYNK_AUTH_TOKEN "YOUR_AUTH_TOKEN_HERE"
+#define BLYNK_AUTH_TOKEN "YOUR_BLYNK_AUTH_TOKEN"
 #define BLYNK_PRINT Serial
 #include <Arduino.h>
 #include <WiFi.h>
@@ -118,6 +118,8 @@ int faultCount = 0;
 int faultID = 0;
 bool faultActive = false;
 bool simulateADCFault = false;
+bool simulateRelayMismatch = false;
+bool simulateFrozenADC = false;
 bool simulateShutdown = false;
 bool imbalanceFaultLatched = false;
 
@@ -130,6 +132,10 @@ const float ADC_NOISE_TOLERANCE = 0.02;
 int previousADC[PHYSICAL_SENSOR_COUNT] = {0};
 int currentADC[PHYSICAL_SENSOR_COUNT] = {0};
 unsigned long lastSensorChange[PHYSICAL_SENSOR_COUNT] = {0};
+#define ADC_SAMPLE_COUNT 3
+
+int adcSamples[PHYSICAL_SENSOR_COUNT][ADC_SAMPLE_COUNT] = {0};
+int adcSampleIndex = 0;
 
 const unsigned long FROZEN_TIME = 10000;
 const int ADC_CHANGE_LIMIT = 5;
@@ -346,27 +352,51 @@ void readBatterySensors() {
   for (int i = 0; i < PHYSICAL_SENSOR_COUNT; i++) {
 
     int adc = analogRead(cellPins[i]);
+    static int frozenADCValue = -1;
+
+if (simulateFrozenADC && i == 0) {
+  if (frozenADCValue == -1) {
+    frozenADCValue = adc;
+  }
+  adc = frozenADCValue;
+}
+
+if (!simulateFrozenADC) {
+  frozenADCValue = -1;
+}
 
     currentADC[i] = adc;
+    // Update moving average buffer
+adcSamples[i][adcSampleIndex] = adc;
+
+// Calculate average ADC value
+long adcSum = 0;
+
+for (int j = 0; j < ADC_SAMPLE_COUNT; j++) {
+  adcSum += adcSamples[i][j];
+}
+
+int filteredADC = adcSum / ADC_SAMPLE_COUNT;
+
+// Convert filtered ADC value into voltage
+voltage[i] = 3.0 + (filteredADC * 1.2 / 4095.0);
 
     if (abs(adc - previousADC[i]) > ADC_CHANGE_LIMIT) {
       lastSensorChange[i] = millis();
     }
-
-    voltage[i] = 3.0 + (adc * 1.2 / 4095.0);
   }
+  // Move to next ADC sample position
+adcSampleIndex =
+    (adcSampleIndex + 1) % ADC_SAMPLE_COUNT;
 
-  // Generate software test values for additional cells
-  for (int i = PHYSICAL_SENSOR_COUNT; i < CELL_COUNT; i++) {
+// Generate software test values for additional cells
+for (int i = PHYSICAL_SENSOR_COUNT; i < CELL_COUNT; i++) {
 
-    voltage[i] = 3.0 + (i * 0.01);
-  }
-
-  // Analyse all configured battery cells
+  voltage[i] = 3.0 + (i * 0.01);
+}
+// Analyse all configured battery cells
   analyzeBattery();
 }
-
-
 // =====================================================
 // SENSOR FAULT DETECTION
 // =====================================================
@@ -375,11 +405,25 @@ FaultType detectSensorFault() {
   unsigned long now = millis();
 
   // Startup grace period
-  
+ // Relay mismatch detection
+bool relayChangePending =
+    (requestedRelayState != relayState);
+
+int expectedRelay =
+    relayState ? HIGH : LOW;
+
+if (!relayChangePending &&
+    (simulateRelayMismatch ||
+     digitalRead(RELAY_PIN) != expectedRelay)) {
+  return RELAY_MISMATCH;
+} 
 // ADC failure detection
   if (simulateADCFault) {
     return ADC_FAILURE;
   }
+  if (simulateFrozenADC) {
+  return SENSOR_FROZEN;
+}
 for (int i = 0; i < PHYSICAL_SENSOR_COUNT; i++) {
     if (currentADC[i] < 0 || currentADC[i] > 4095) {
       return ADC_FAILURE;
@@ -488,19 +532,29 @@ void changeSystemState(SystemState newState) {
 
   enqueueTelemetryEvent();
 }
-
 void updateRelayControl() {
-  if (requestedRelayState != relayState &&
+
+  // Safety priority: turn relay OFF immediately
+  if (!requestedRelayState && relayState) {
+
+    relayState = false;
+    digitalWrite(RELAY_PIN, LOW);
+
+    Serial.println("RELAY STATE CHANGED: OFF");
+    return;
+  }
+
+  // Debounce only when turning relay ON
+  if (requestedRelayState && !relayState &&
       millis() - relayChangeStart >= RELAY_DEBOUNCE_MS) {
 
-    relayState = requestedRelayState;
+    relayState = true;
+    digitalWrite(RELAY_PIN, HIGH);
 
-    digitalWrite(RELAY_PIN, relayState ? HIGH : LOW);
-
-    Serial.print("RELAY STATE CHANGED: ");
-    Serial.println(relayState ? "ON" : "OFF");
+    Serial.println("RELAY STATE CHANGED: ON");
   }
 }
+
 SystemState calculateRequestedState(FaultType fault) {
   if (simulateShutdown) {
   return SHUTDOWN;
@@ -616,26 +670,6 @@ if (systemState == FAILSAFE &&
 
     changeSystemState(requested);
   }
-
-  // Relay output verification
-  bool relayChangePending =
-    (requestedRelayState != relayState);
-
-int expectedRelay =
-    relayState ? HIGH : LOW;
-
-if (!relayChangePending &&
-    digitalRead(RELAY_PIN) != expectedRelay) {
-
-  if (currentFault != RELAY_MISMATCH) {
-    currentFault = RELAY_MISMATCH;
-    faultActive = true;
-    faultID++;
-    faultCount++;
-
-    changeSystemState(FAILSAFE);
-  }
-}
 }
 
 // =====================================================
@@ -706,6 +740,15 @@ if (faultScreenLatched) {
 void checkFaultAcknowledgement() {
   if (Serial.available() > 0) {
     char command = Serial.read();
+    if (command == 'R' || command == 'r') {
+  simulateRelayMismatch = !simulateRelayMismatch;
+
+  if (simulateRelayMismatch) {
+    Serial.println("SIMULATED RELAY MISMATCH: ON");
+  } else {
+    Serial.println("SIMULATED RELAY MISMATCH: OFF");
+  }
+}
 
     if ((command == 'C' || command == 'c') &&
         !faultActive &&
@@ -995,9 +1038,16 @@ digitalWrite(LED_PIN, LOW);
  for (int i = 0; i < PHYSICAL_SENSOR_COUNT; i++) {
     pinMode(cellPins[i], INPUT);
     previousADC[i] = analogRead(cellPins[i]);
-    previousVoltage[i] =
-      3.0 + previousADC[i] * 1.2 / 4095.0;
-    lastSensorChange[i] = millis();
+
+// Initialize all filter samples with the first ADC reading
+for (int j = 0; j < ADC_SAMPLE_COUNT; j++) {
+  adcSamples[i][j] = previousADC[i];
+}
+
+previousVoltage[i] =
+  3.0 + previousADC[i] * 1.2 / 4095.0;
+
+lastSensorChange[i] = millis();
   }
   // Initialize additional software-simulated cells
 for (int i = PHYSICAL_SENSOR_COUNT; i < CELL_COUNT; i++) {

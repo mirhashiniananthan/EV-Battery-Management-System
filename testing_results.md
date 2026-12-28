@@ -34,7 +34,7 @@ The EV Battery Management System is developed using ESP32, Wokwi simulation, and
 
 The battery analysis execution time during the recovery test was approximately 1.5 milliseconds.
 
-**5. Simulated Offline Telemetry and Queue Recovery Test**
+**5. Simulated Offline Telemetry and Network Recovery Test**
 
 | Test Condition | Expected Result | Observed Result | Status |
 |---|---|---|---|
@@ -51,4 +51,11 @@ The software-based offline telemetry mechanism demonstrated temporary event stor
 **Note:** This test verifies the simulated outage and queue-recovery workflow. It does not independently verify a complete physical Wi-Fi disconnection and reconnection.
 
 **6. Overall Conclusion**
-The Wokwi simulation demonstrated battery monitoring, voltage imbalance detection, protection state transitions, relay control, fault recovery, LCD updates, B
+
+The Wokwi simulation demonstrated battery monitoring, voltage imbalance detection, protection state transitions, relay control, fault recovery, LCD updates, Blynk connectivity, simulated offline telemetry queue management, and battery analytics.
+
+The system successfully returned to NORMAL after the simulated battery imbalance was cleared.
+
+**7. Scalability Note**
+
+Testing was performed using four simulated battery sensor inputs. Additional-cell scalability is a software design feature and should not be considered physically validated through this four-input simulation.

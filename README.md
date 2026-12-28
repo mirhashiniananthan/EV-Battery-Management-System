@@ -1,41 +1,44 @@
 # EV Battery Management System
 
 ## Project Overview
-An ESP32-based Electric Vehicle Battery Management System developed using Wokwi and Blynk IoT.
+An ESP32-based Electric Vehicle Battery Management System (BMS) developed using the Wokwi simulator and Blynk IoT Cloud. The system monitors simulated battery cell voltages, analyzes voltage imbalance, detects faults, and manages protection states.
 
 ## Hardware and Software
 - ESP32 DevKit V4
-- Four simulated battery cell voltage inputs using potentiometers
-- Potentiometers for voltage simulation
-- Relay
-- LED
+- Four potentiometers for simulated battery cell voltage inputs
+- Relay module
+- LED indicator
 - 16x2 I2C LCD
 - Wokwi Simulator
 - Blynk IoT Cloud
 
 ## Key Features
-1. Modular Battery Analysis
-2. Non-blocking Protection and Relay Control
-3. Flicker-Free LCD Display
-4. Multi-State Fault Management
-5. Event-Driven Telemetry
-6. Battery Risk Analysis and Analytics
+1. Modular Battery Analysis and Adaptive Threshold Calculation
+2. Non-blocking Fault Detection and Protection State Machine
+3. Relay Control and Mismatch Detection
+4. Flicker-Free LCD Display with Fault Indication
+5. Event-Driven Blynk Telemetry
+6. Battery Risk Analysis and System Analytics
+7. Software-Based Offline Telemetry Queue Simulation
 
 ## Monitoring
 The Blynk dashboard displays:
 - Individual cell voltages
 - Voltage imbalance
 - Battery risk score
-- System state
+- System operating state
 - Fault status and fault count
-- Relay status
+- Relay permission/status
 - Wi-Fi signal strength
-- Offline queue depth
+- Telemetry queue depth
 
-## Simulation
-Wokwi Project Link: https://wokwi.com/projects/484342863039937537
+## Simulation and Testing
+The project is implemented and tested in the Wokwi virtual environment using four simulated battery voltage inputs.
 
-The system is implemented and tested in a virtual environment using simulated battery voltage inputs.
+Fault conditions and protection responses are tested using software-based fault simulations.
+
+**Wokwi Project:**  
+https://wokwi.com/projects/484342863039937537
 
 ## Security
 Authentication tokens and sensitive credentials are excluded from this repository.

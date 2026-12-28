@@ -44,7 +44,7 @@ The battery analysis execution time during the recovery test was approximately 1
 | Queue processing | Process stored events in order | Queued events processed | PASS |
 | Queue completion | Queue becomes empty | Remaining queue count: 0 | PASS |
 
-_### Offline Testing Conclusion_
+### Offline Testing Conclusion
 
 The software-based offline telemetry mechanism demonstrated temporary event storage during a simulated network outage and processing of queued events after simulated connectivity restoration.
 

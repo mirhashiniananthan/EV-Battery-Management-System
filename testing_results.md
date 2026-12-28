@@ -1,8 +1,8 @@
-EV BATTERY MANAGEMENT - TESTING RESULTS
+# EV BATTERY MANAGEMENT SYSTEM - TESTING RESULTS
 
 **1. Project Overview**
 
-The EV Battery Management System is developed using ESP32, Wokwi simulation and Blynk IoT. It monitors battery cell voltages, detects faults, manages protection states and sends telemetry data.
+The EV Battery Management System is developed using ESP32, Wokwi simulation, and Blynk IoT Cloud. It monitors simulated battery cell voltages, detects faults, manages protection states, and sends telemetry data.
 
 **2. Testing Summary**
 
@@ -17,7 +17,7 @@ The EV Battery Management System is developed using ESP32, Wokwi simulation and 
 | LCD Monitoring | Display battery information | Display updated | PASS |
 | Wi-Fi Connectivity | Connect to network | Connected in simulation | PASS |
 | Blynk Connectivity | Establish cloud connection | Connected successfully | PASS |
-| Offline Telemetry Queue | Store and send queued events | Queue drained to zero | PASS |
+| Simulated Offline Telemetry Queue | Store and process queued events after simulated restoration | Queue drained to zero | PASS |
 | Battery Analytics | Calculate risk and health | GOOD health reported after recovery | PASS |
 
 **3. Recovery Test Evidence**
@@ -34,26 +34,21 @@ The EV Battery Management System is developed using ESP32, Wokwi simulation and 
 
 The battery analysis execution time during the recovery test was approximately 1.5 milliseconds.
 
-**5. Offline Telemetry and Network Recovery Test**
+**5. Simulated Offline Telemetry and Queue Recovery Test**
 
 | Test Condition | Expected Result | Observed Result | Status |
 |---|---|---|---|
 | Simulated network outage | Pause normal telemetry transmission | Outage simulation activated | PASS |
 | Event generation during outage | Store events in offline queue | Events queued | PASS |
-| Network restoration | Resume connection | Network restored | PASS |
-| Queue transmission | Send stored events in order | Queued events transmitted | PASS |
+| Simulated network restoration | Resume telemetry processing | Network simulation restored | PASS |
+| Queue processing | Process stored events in order | Queued events processed | PASS |
 | Queue completion | Queue becomes empty | Remaining queue count: 0 | PASS |
 
- _Offline Testing Conclusion_
- 
-The offline telemetry mechanism demonstrated temporary event storage during a simulated network outage and transmission of queued events after connectivity was restored.
+_### Offline Testing Conclusion_
 
-Note: This test verifies the simulated outage and queue-recovery workflow. It does not independently verify a complete physical Wi-Fi disconnection test.
+The software-based offline telemetry mechanism demonstrated temporary event storage during a simulated network outage and processing of queued events after simulated connectivity restoration.
+
+**Note:** This test verifies the simulated outage and queue-recovery workflow. It does not independently verify a complete physical Wi-Fi disconnection and reconnection.
 
 **6. Overall Conclusion**
-
-The Wokwi simulation demonstrated battery monitoring, imbalance detection, protection state transitions, relay control, fault recovery, LCD updates, Blynk connectivity, offline telemetry queue management and battery analytics.
-
-The system successfully returned to NORMAL after the simulated battery imbalance was cleared.
-
-**Scalability Note:** Testing was performed using four physical simulated sensor inputs. Additional-cell scalability is a software design feature and should be documented separately
+The Wokwi simulation demonstrated battery monitoring, voltage imbalance detection, protection state transitions, relay control, fault recovery, LCD updates, B

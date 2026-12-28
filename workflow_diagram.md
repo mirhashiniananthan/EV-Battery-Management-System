@@ -1,3 +1,4 @@
+
 # Workflow Diagram – EV Battery Management System
 
 ```mermaid
@@ -14,11 +15,11 @@ flowchart TD
     H --> K[Prepare Telemetry Event]
     I --> K
     J --> K
-    K --> L{Network Available?}
+    K --> L{Telemetry Transmission Enabled?}
     L -->|Yes| M[Send Current and Queued Data to Blynk]
-    L -->|No| N[Store Event in Offline Queue]
-    N --> O[Wait for Network Recovery]
+    L -->|No| N[Store Event in Software-Based Queue]
+    N --> O[Wait for Simulated Network Restoration]
     O --> L
-    M --> P[Update Dashboard]
+    M --> P[Update Blynk Dashboard]
     P --> C
 ```

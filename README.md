@@ -38,7 +38,7 @@ The project is implemented and tested in the Wokwi virtual environment using fou
 Fault conditions and protection responses are tested using software-based fault simulations.
 
 **Wokwi Project:**  
-https://wokwi.com/projects/484342863039937537
+https://wokwi.com/projects/484995752458640385
 
 ## Security
 Authentication tokens and sensitive credentials are excluded from this repository.
